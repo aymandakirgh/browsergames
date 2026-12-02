@@ -138,7 +138,7 @@ var pos=new THREE.Vector3(), vel=new THREE.Vector3();
 /* reusable temp vectors — avoid per-frame allocations in the main loop */
 var tmpF=new THREE.Vector3(), tmpR=new THREE.Vector3(), tmpWish=new THREE.Vector3(),
     tmpDir=new THREE.Vector3(), tmpEnt=new THREE.Vector3();
-var battery=100, flashOn=true, stamina=100, exhausted=false, batteryWarned=false;
+var battery=100, flashOn=true, stamina=100, exhausted=false, batteryWarned=false, criticalWarned=false;
 /* eyeH is the *camera* height and eases toward the crouch/stand target.
    pos.y stays at EYE — it is the body reference every pickup radius is tuned to. */
 var crouching=false, eyeH=EYE;
@@ -528,6 +528,14 @@ function blip(freq,dur,type,vol){
   o.connect(g);g.connect(master);
   o.start();o.stop(AC.currentTime+dur);
 }
+/* dying-battery electrical fizz: three quick stuttering zaps, fired once
+   when the battery first crosses the critical threshold below */
+function crackle(){
+  if(!AC)return;
+  for(var k=0;k<3;k++){
+    (function(k){setTimeout(function(){blip(180+Math.random()*260,0.03,'sawtooth',0.07);},k*70);})(k);
+  }
+}
 function heartbeat(){
   if(!AC)return;
   var o=AC.createOscillator(),g=AC.createGain();
@@ -741,7 +749,7 @@ function hint(msg){
 /* ================= GAME FLOW ================= */
 function reset(){
   buildMaze();buildCollectibles();
-  pages=0;battery=100;flashOn=true;stamina=100;exhausted=false;batteryWarned=false;
+  pages=0;battery=100;flashOn=true;stamina=100;exhausted=false;batteryWarned=false;criticalWarned=false;
   crouching=false;eyeH=EYE;$('crouch').classList.remove('on');
   pebbles=3;$('pebbles').textContent='PEBBLES '+pebbles;$('pebbles').classList.remove('low');
   $('pages').textContent='PAGES 0 / '+PAGES_NEEDED;
@@ -930,7 +938,9 @@ function tick(){
     flickerT-=dt;
     if(flickerT<=0){
       flickerT=1/14;
-      flickerOn=dEnt<8?(Math.random()>0.18):true;
+      // proximity flicker takes priority; a near-dead battery stutters on its
+      // own even with nothing nearby, distinct from the entity-driven strobe
+      flickerOn=dEnt<8?(Math.random()>0.18):(battery<10?Math.random()>0.35:true);
       huntFlickerOn=Math.random()>0.3;
     }
     flashlight.intensity=fl&&flickerOn?1.6:0;
@@ -943,6 +953,8 @@ function tick(){
     bEl.classList.toggle('low',battery<25);
     if(battery<25&&!batteryWarned){batteryWarned=true;blip(220,0.18,'square',0.12);hint('BATTERY LOW');}
     else if(battery>=25)batteryWarned=false;
+    if(battery<10&&!criticalWarned){criticalWarned=true;crackle();hint('BATTERY CRITICAL');}
+    else if(battery>=10)criticalWarned=false;
 
     /* --- collectibles --- */
     for(var i=pageMeshes.length-1;i>=0;i--){

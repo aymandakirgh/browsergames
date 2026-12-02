@@ -16,6 +16,7 @@ canvas{display:block}
 .screen .btn{border:1px solid #ffb340;background:transparent;color:#ffb340;padding:12px 34px;
   font-family:inherit;font-size:14px;letter-spacing:3px;cursor:pointer}
 .screen .btn:hover{background:#ffb340;color:#000}
+.btn.on{background:#ffb340;color:#000}
 .opt-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:280px;font-size:11px;letter-spacing:1px;color:#8a8a92}
 .opt-row input[type=range]{flex:1;margin:0 10px;accent-color:#ffb340}
 .opt-row span{width:34px;text-align:right}
@@ -88,6 +89,11 @@ canvas{display:block}
   WASD move &middot; mouse aim &middot; hold LMB fire &middot; RMB aim down sights &middot; R reload &middot; SHIFT sprint &middot; SPACE jump<br>
   Headshots deal triple. Dead frames drop supplies.<br>
   Climb the crates, stairs and sniper decks &mdash; the frames can&rsquo;t.</p>
+  <div class="opt-row" style="justify-content:center;gap:10px;width:auto;margin-top:-4px">
+    <button class="btn diff-btn" data-diff="easy" style="font-size:10px;padding:6px 16px">EASY</button>
+    <button class="btn diff-btn on" data-diff="normal" style="font-size:10px;padding:6px 16px">NORMAL</button>
+    <button class="btn diff-btn" data-diff="hard" style="font-size:10px;padding:6px 16px">HARD</button>
+  </div>
   <button class="btn" id="start">ENTER ARENA</button>
 </div>
 
@@ -125,6 +131,8 @@ var MAG=30, FIRE_RATE=0.105, DMG=34, HEAD_MULT=3, RELOAD_T=1.4;
 /* ================= STATE ================= */
 var state='title';
 var mouseSens=1,volMul=1,baseFov=75; // settings: mouse sensitivity multiplier, master volume multiplier, base field of view (aim/sprint zoom offsets apply on top)
+var difficulty='normal'; // easy|normal|hard — picked on the title screen, persists across retries
+var DIFF={easy:{hp:0.78,dmg:0.7,fire:1.3},normal:{hp:1,dmg:1,fire:1},hard:{hp:1.25,dmg:1.35,fire:0.75}};
 var keys={}, mouseDown=false, aiming=false, yaw=0, pitch=0;
 var pos=new THREE.Vector3(0,EYE,0), vel=new THREE.Vector3(), vy=0, grounded=true;
 var hp=100, ammo=MAG, reserve=120, reloading=false, reloadT=0, fireT=0;
@@ -313,9 +321,9 @@ function spawnEnemy(level){
   scene.add(g);
   var e={
     group:g,body:body,head:head,mat:mat,la:la,ra:ra,
-    hp:80+level*14,maxHp:80+level*14,
+    hp:Math.round((80+level*14)*DIFF[difficulty].hp),maxHp:Math.round((80+level*14)*DIFF[difficulty].hp),
     speed:2.6+Math.random()*0.8+level*0.12,
-    fireT:1+Math.random()*2,
+    fireT:(1+Math.random()*2)*DIFF[difficulty].fire,
     hitT:0,alive:true,
     strafe:(Math.random()<0.5?1:-1),
     phase:Math.random()*6,spawnT:0.6
@@ -451,6 +459,12 @@ $('opt-back').addEventListener('click',function(){$('settings').classList.add('h
 $('opt-sens').addEventListener('input',function(e){mouseSens=parseFloat(e.target.value);$('opt-sens-val').textContent=mouseSens.toFixed(2);});
 $('opt-vol').addEventListener('input',function(e){volMul=parseFloat(e.target.value);$('opt-vol-val').textContent=Math.round(volMul*100)+'%';if(master)master.gain.value=0.55*volMul;});
 $('opt-fov').addEventListener('input',function(e){baseFov=parseFloat(e.target.value);$('opt-fov-val').textContent=baseFov;});
+document.querySelectorAll('.diff-btn').forEach(function(b){
+  b.addEventListener('click',function(){
+    difficulty=b.getAttribute('data-diff');
+    document.querySelectorAll('.diff-btn').forEach(function(x){x.classList.toggle('on',x===b);});
+  });
+});
 
 function startWave(){
   wave++;inWave=true;nextWaveSec=-1;
@@ -907,7 +921,7 @@ function tick(){
       // shoot
       e.fireT-=dt;
       if(e.fireT<=0&&dist<26){
-        e.fireT=1.4+Math.random()*1.2;
+        e.fireT=(1.4+Math.random()*1.2)*DIFF[difficulty].fire;
         var origin=g.position.clone().add(new THREE.Vector3(0,1.8,0));
         var aim=new THREE.Vector3(pos.x,pos.y-0.2,pos.z).sub(origin).normalize();
         // lead error
@@ -922,7 +936,7 @@ function tick(){
       // the state guard stops every remaining enemy in this frame's forEach from
       // re-entering die() once one of them has already killed you
       if(dist<1.4&&state==='play'){
-        hp-=20*dt;
+        hp-=20*dt*DIFF[difficulty].dmg;
         $('dmg-vig').style.opacity=0.8;
         updateHud(); // the integrity bar used to freeze here: melee never refreshed the HUD
         if(meleeSfxT<=0){ // throttled cue so contact damage is audible, not silent
@@ -945,7 +959,7 @@ function tick(){
       var hx=p.mesh.position.x-pos.x,hy=p.mesh.position.y-(pos.y-0.3),hz=p.mesh.position.z-pos.z;
       var hitPlayer=(hx*hx+hy*hy+hz*hz)<0.49; // 0.7² — squared compare, no sqrt
       if(hitPlayer){
-        hp-=12;sfxHurt();shake=Math.min(shake+0.3,0.5);
+        hp-=12*DIFF[difficulty].dmg;sfxHurt();shake=Math.min(shake+0.3,0.5);
         $('dmg-vig').style.opacity=0.9;
         damageFrom(p.mesh.position.x,p.mesh.position.z);
         updateHud();

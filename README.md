@@ -9,6 +9,7 @@ First-person horror in a procedurally generated maze.
 - Collect 5 pages, then escape through the green door
 - Flashlight with battery drain + battery pickups; light helps you see but lets the entity see you from 3x farther
 - Battery warning: a chime and HUD hint fire once when the battery first drops below 25% (re-arms after your next pickup), so a dying flashlight doesn't catch you by surprise mid-hunt
+- **Critical-battery flicker:** below 10% the flashlight starts stuttering on its own — not just the proximity-driven strobe near the entity — paired with a one-shot electrical crackle and a BATTERY CRITICAL hint, distinct from the 25% low-battery warning. The flashlight visibly dying gives you a last few seconds' notice before it actually goes dark
 - Phasmophobia-inspired hunt cycles: the entity roams, then periodically hunts. It tracks your **last known position** — sprint away (it's slower than you) or go dark, stand still and let it lose you
 - Sprint drains stamina, and emptying it leaves you **out of breath** (audible gasp) — locked to a walk until it recovers past a third. Don't burn it all before a hunt starts
 - **Noise matters.** Your footsteps carry: sprinting is audible ~14m away, walking ~7m, crouching and standing still are silent. Noise inside that radius puts the entity into a new **investigate** state — it walks to where the sound came from (2.4 m/s, faster than roaming, well under a hunt) and looks around for ~7-11s before giving up. Investigating never grabs you; it just parks the thing near you until the next mistake starts a real hunt. This is what finally makes the crouch speed penalty worth paying when nothing is chasing you: crouching is the only way to move without leaving a trail
@@ -57,6 +58,7 @@ Wave-based arena FPS.
 - **Footstep audio:** a quiet thud now lands on each step while moving on the ground, timed off the same bob cycle that drives the camera sway (sprinting steps are quicker and a touch louder than walking) — movement was previously silent apart from jump/landing
 - **Directional damage indicator:** a chevron flashes on the screen edge, rotated to point toward whatever just hit you — a melee frame or an enemy projectile — relative to your current facing. Previously the only tell for an off-screen hit was the integrity bar dropping; now you know which way to turn
 - **Reload progress bar:** a thin bar under the ammo counter fills over the reload's duration and disappears the moment the mag is topped up — previously the only reload feedback was the gun dipping and the sound cue, with nothing showing how much longer it would take
+- **Difficulty select** (title screen, EASY/NORMAL/HARD, defaults to NORMAL): scales enemy HP (×0.78/1/1.25), damage you take from melee and enemy fire (×0.7/1/1.35), and how often enemies refire (×1.3/1/0.75 on their cooldown) — the same three-lever pattern as horror.html's difficulty select, and it likewise persists across retries once picked
 
 Controls: WASD · mouse aim · hold LMB fire · RMB aim down sights · R reload · SHIFT sprint · SPACE jump
 
