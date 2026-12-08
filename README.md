@@ -27,6 +27,7 @@ First-person horror in a procedurally generated maze.
 - The exit door now groans open (a low metallic creak + bolt-release thud) when it unlocks, instead of silently swapping in a green mesh with just a HUD hint
 - The escape chime is now a 4-note ascending arpeggio (C5-E5-G5-C6) instead of a flat two-note blip — escape is the game's only win state, so it gets a fuller cue than a HUD alert
 - Whispers at low sanity now pair with a near-subliminal screen flash — a flicker you catch at the edge of vision, faint enough it never reads as a hit marker or the flashlight toggling
+- **Tunnel vision:** field of view narrows smoothly as sanity drops (eased, not a snap cut) and widens back out as you recover — a visual tell for your mental state independent of the fear vignette, applied on top of whatever base FOV the settings slider is set to
 
 > **Difficulty note:** the entity can now actually catch you. Proximity was measured in 3D against a camera sitting 1.65m above an entity standing on the floor, so the grab distance could never fall below 1.65 — while the kill threshold was 1.55. The game was unloseable. Distances are now measured on the floor plane and the grab is re-tested after the entity moves.
 
@@ -59,6 +60,7 @@ Wave-based arena FPS.
 - **Directional damage indicator:** a chevron flashes on the screen edge, rotated to point toward whatever just hit you — a melee frame or an enemy projectile — relative to your current facing. Previously the only tell for an off-screen hit was the integrity bar dropping; now you know which way to turn
 - **Reload progress bar:** a thin bar under the ammo counter fills over the reload's duration and disappears the moment the mag is topped up — previously the only reload feedback was the gun dipping and the sound cue, with nothing showing how much longer it would take
 - **Difficulty select** (title screen, EASY/NORMAL/HARD, defaults to NORMAL): scales enemy HP (×0.78/1/1.25), damage you take from melee and enemy fire (×0.7/1/1.35), and how often enemies refire (×1.3/1/0.75 on their cooldown) — the same three-lever pattern as horror.html's difficulty select, and it likewise persists across retries once picked
+- **Marksman enemy variant:** from wave 3 on, roughly a third of spawns are marksmen instead of standard frames — tinted cool blue, slower and squishier (70% HP), but they hold a longer range band instead of closing to melee, fire sooner and more often, and shoot straighter (tighter spread) from farther away. Adds a threat you have to prioritize differently from the rushers rather than just more HP to chew through
 
 Controls: WASD · mouse aim · hold LMB fire · RMB aim down sights · R reload · SHIFT sprint · SPACE jump
 

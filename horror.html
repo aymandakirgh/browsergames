@@ -755,6 +755,7 @@ function reset(){
   $('pages').textContent='PAGES 0 / '+PAGES_NEEDED;
   pos.set(cellCenter(0,0).x,EYE,cellCenter(0,0).z);
   yaw=Math.PI/4;pitch=0;vel.set(0,0,0);
+  camera.fov=baseFov;camera.updateProjectionMatrix(); // tunnel vision (tick()) narrows fov with sanity; don't inherit last life's narrowed view
   placeEntityFar();
   sanity=100;whisperT=8;stingerT=24;
   ent.mode='roam';ent.path=[];ent.repathT=0;
@@ -913,6 +914,10 @@ function tick(){
     // low sanity = unsteady hands
     var wob=(100-sanity)*0.00015*Math.sin(t*6.3);
     camera.rotateY(yaw+wob);camera.rotateX(pitch+wob*0.6);
+    // tunnel vision: fov narrows as sanity drops, independent of the slider's base value
+    var sanFov=baseFov-(100-sanity)*0.12;
+    camera.fov+=(sanFov-camera.fov)*Math.min(1,dt*2.2);
+    camera.updateProjectionMatrix();
     stepT-=dt*speedNow;
     if(stepT<=0&&speedNow>0.5){
       stepT=1.6;

@@ -319,17 +319,22 @@ function spawnEnemy(level){
   }while(Math.hypot(sx-pos.x,sz-pos.z)<14);
   g.position.set(sx,0,sz);
   scene.add(g);
+  // marksman variant: from wave 3 on, roughly a third of spawns hang back at
+  // range instead of rushing — lower HP and slower, but faster and straighter
+  // fire from farther out. tinted cool blue so the threat reads at a glance.
+  var ranged=level>=3&&Math.random()<0.35;
+  mat.color.setHex(ranged?0x1c2c40:0x3a2020);
   var e={
     group:g,body:body,head:head,mat:mat,la:la,ra:ra,
-    hp:Math.round((80+level*14)*DIFF[difficulty].hp),maxHp:Math.round((80+level*14)*DIFF[difficulty].hp),
-    speed:2.6+Math.random()*0.8+level*0.12,
-    fireT:(1+Math.random()*2)*DIFF[difficulty].fire,
-    hitT:0,alive:true,
+    hp:Math.round((80+level*14)*DIFF[difficulty].hp*(ranged?0.7:1)),maxHp:Math.round((80+level*14)*DIFF[difficulty].hp*(ranged?0.7:1)),
+    speed:(ranged?1.5:2.6)+Math.random()*0.8+level*0.12,
+    fireT:((ranged?0.7:1)+Math.random()*(ranged?0.9:2))*DIFF[difficulty].fire,
+    hitT:0,alive:true,ranged:ranged,
     strafe:(Math.random()<0.5?1:-1),
     phase:Math.random()*6,spawnT:0.6
   };
   g.scale.set(0.01,0.01,0.01);
-  burst(g.position.clone().add(new THREE.Vector3(0,1.2,0)),10,0xffb340);
+  burst(g.position.clone().add(new THREE.Vector3(0,1.2,0)),10,ranged?0x60a8ff:0xffb340);
   body.userData.enemy=e;body.userData.part='body';
   head.userData.enemy=e;head.userData.part='head';
   enemies.push(e);
@@ -891,10 +896,11 @@ function tick(){
       // hit flash
       e.hitT-=dt;
       e.mat.emissive.setHex(e.hitT>0?0xaa1010:0x000000);
-      // steer: approach to ~10, strafe there
+      // steer: approach to ~10, strafe there — marksmen hold a longer band instead
+      var farR=e.ranged?22:11,nearR=e.ranged?15:7;
       var move=tmpMove.set(0,0,0);
-      if(dist>11)move.copy(toP);
-      else if(dist<7)move.copy(toP).negate();
+      if(dist>farR)move.copy(toP);
+      else if(dist<nearR)move.copy(toP).negate();
       var strafeDir=tmpStrafe.set(-toP.z,0,toP.x).multiplyScalar(e.strafe*0.6);
       move.add(strafeDir);
       // obstacle repulsion (inline math — avoids a Vector3 alloc per enemy×obstacle pair)
@@ -920,16 +926,17 @@ function tick(){
       g.position.y=Math.abs(Math.sin(e.phase))*0.07;
       // shoot
       e.fireT-=dt;
-      if(e.fireT<=0&&dist<26){
-        e.fireT=(1.4+Math.random()*1.2)*DIFF[difficulty].fire;
+      if(e.fireT<=0&&dist<(e.ranged?34:26)){
+        e.fireT=((e.ranged?0.7:1.4)+Math.random()*(e.ranged?0.9:1.2))*DIFF[difficulty].fire;
         var origin=g.position.clone().add(new THREE.Vector3(0,1.8,0));
         var aim=new THREE.Vector3(pos.x,pos.y-0.2,pos.z).sub(origin).normalize();
-        // lead error
-        aim.x+=(Math.random()-0.5)*0.06;aim.y+=(Math.random()-0.5)*0.04;aim.z+=(Math.random()-0.5)*0.06;
+        // lead error — marksmen shoot straighter
+        var spread=e.ranged?0.025:0.06,vspread=e.ranged?0.02:0.04;
+        aim.x+=(Math.random()-0.5)*spread;aim.y+=(Math.random()-0.5)*vspread;aim.z+=(Math.random()-0.5)*spread;
         var pm=acquireProjectile();
         pm.position.copy(origin);
-        projectiles.push({mesh:pm,vel:aim.multiplyScalar(16),life:3});
-        sparks(origin,5,0xffa030); // muzzle flash so you can read where shots come from
+        projectiles.push({mesh:pm,vel:aim.multiplyScalar(e.ranged?18:16),life:3});
+        sparks(origin,5,e.ranged?0x60a8ff:0xffa030); // muzzle flash so you can read where shots come from
         sfxEnemyShot();
       }
       // melee — contact damage
